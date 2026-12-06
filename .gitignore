@@ -49,6 +49,7 @@ vendor.tgz
 
 # crowdsec binaries
 cmd/crowdsec-cli/cscli
+cmd/crowdsec-ui/crowdsec-ui
 cmd/crowdsec/crowdsec
 cmd/notification-*/notification-*
 
