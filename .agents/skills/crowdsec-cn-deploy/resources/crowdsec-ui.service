@@ -1,0 +1,15 @@
+[Unit]
+Description=CrowdSec Web Management UI
+After=network-online.target crowdsec.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/crowdsec/crowdsec-ui.env
+ExecStart=/usr/local/bin/crowdsec-ui --listen :18088 --config /etc/crowdsec/config.yaml
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

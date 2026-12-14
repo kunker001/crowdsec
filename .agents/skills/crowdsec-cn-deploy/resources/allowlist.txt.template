@@ -1,0 +1,5 @@
+# Custom IPv4 allowlist for /usr/local/sbin/geo-cn-only.sh (one IP or CIDR per line)
+# Add all active admin SSH IPs before enabling geo-cn-only.service!
+# Example:
+# 203.0.113.10/32
+# 198.51.100.0/24

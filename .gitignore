@@ -68,7 +68,9 @@ __pycache__
 *.py[cod]
 *.egg-info
 
-# local agent/tooling dirs (not part of the repo)
-.agents/
+# local agent/tooling dirs (keep shared workspace skills tracked)
+.agents/*
+!.agents/skills/
+!.agents/skills/**
 .claude/
 .worktrees/
