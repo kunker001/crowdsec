@@ -1,0 +1,99 @@
+name: Build and Release crowdsec-ui
+
+on:
+  push:
+    tags:
+      - 'ui-v*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version string override (defaults to ref name)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-crowdsec-ui-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build and release crowdsec-ui
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build Astryx frontend
+        run: |
+          npm --prefix web ci
+          npm --prefix web run build
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Run crowdsec-ui unit tests
+        env:
+          CGO_ENABLED: "0"
+        run: go test -v -tags "netgo,osusergo,expr_debug,nomsgpack,sqlite_modernc" ./cmd/crowdsec-ui/...
+
+      - name: Build cross-platform binaries
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          VERSION="${INPUT_VERSION:-${GITHUB_REF_NAME}}"
+          LDFLAGS="-s -w -X github.com/crowdsecurity/go-cs-lib/version.Version=${VERSION}"
+          TAGS="netgo,osusergo,expr_debug,nomsgpack,sqlite_modernc"
+
+          mkdir -p dist
+          for target in "linux/amd64" "linux/arm64" "darwin/amd64" "darwin/arm64" "windows/amd64"; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            ext=""
+            if [ "$os" = "windows" ]; then
+              ext=".exe"
+            fi
+            echo "Building crowdsec-ui-${os}-${arch}${ext} (${VERSION})..."
+            GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -tags "$TAGS" -o "dist/crowdsec-ui-${os}-${arch}${ext}" ./cmd/crowdsec-ui
+          done
+
+          tar -czf dist/crowdsec-cn-deploy-scripts.tar.gz -C .agents/skills/crowdsec-cn-deploy scripts resources
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -lh dist
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: crowdsec-ui-${{ github.ref_name }}
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "CrowdSec UI ${TAG}" --generate-notes
+          fi
