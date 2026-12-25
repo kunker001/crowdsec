@@ -28,6 +28,48 @@ export interface OverviewResponse {
   decisions_by_type: { name: string; count: number }[]
   decisions_by_origin: { name: string; count: number }[]
   top_countries: { name: string; count: number }[]
+  geo_firewall?: GeoFirewallSummary
+}
+
+export interface GeoFirewallSummary {
+  supported: boolean
+  enabled: boolean
+  active: boolean
+  cidr_count: number
+  allowlist_count: number
+  input_dropped_packets: number
+  forward_dropped_packets: number
+  last_updated_at: string
+}
+
+export interface GeoFirewallStats {
+  input_dropped_packets: number
+  input_dropped_bytes: number
+  forward_dropped_packets: number
+  forward_dropped_bytes: number
+}
+
+export interface GeoFirewallStatus {
+  supported: boolean
+  unsupported_reason?: string
+  enabled: boolean
+  active: boolean
+  wan_interface: string
+  detected_wan_interface: string
+  effective_wan_interface: string
+  cidr_count: number
+  allowlist: string[]
+  auto_update: boolean
+  update_interval_hours: number
+  primary_url: string
+  fallback_url: string
+  last_updated_at: string
+  next_update_at: string
+  last_error: string
+  stats: GeoFirewallStats
+  client_ip: string
+  legacy_service_detected: boolean
+  state_dir: string
 }
 
 export type DecisionItem = {

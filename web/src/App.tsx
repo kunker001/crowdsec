@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
+  Globe,
   LayoutDashboard,
   Layers,
   ListChecks,
@@ -38,8 +39,9 @@ import { SecurityPanel } from './components/SecurityPanel'
 import { NodesPanel } from './components/NodesPanel'
 import { HubPanel } from './components/HubPanel'
 import { AllowlistConfigPanel } from './components/AllowlistConfigPanel'
+import { GeoFirewallPanel } from './components/GeoFirewallPanel'
 
-export type NavTab = 'overview' | 'security' | 'nodes' | 'hub' | 'allowlists'
+export type NavTab = 'overview' | 'security' | 'nodes' | 'hub' | 'geofw' | 'allowlists'
 type ColorMode = 'dark' | 'light' | 'system'
 
 const MODE_STORAGE_KEY = 'crowdsec_ui_color_mode'
@@ -60,6 +62,10 @@ const NAV_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
   hub: {
     title: 'Hub 规则市场与仿真',
     subtitle: '同步官方规则索引、启停解析器与检测场景、检视 YAML 源码及切换 Simulation 仿真模式',
+  },
+  geofw: {
+    title: '境外 IP 防护',
+    subtitle: '内核级 nftables 仅放行中国大陆入站 IPv4，内置白名单管理、实时拦截统计与定时更新',
   },
   allowlists: {
     title: '白名单与采集配置',
@@ -319,6 +325,20 @@ export default function App() {
                 }
               />
               <SideNavItem
+                label="境外 IP 防护"
+                icon={Globe}
+                isSelected={activeTab === 'geofw'}
+                onClick={() => setActiveTab('geofw')}
+                endContent={
+                  overview?.geo_firewall ? (
+                    <Badge
+                      variant={overview.geo_firewall.active ? 'success' : 'neutral'}
+                      label={overview.geo_firewall.active ? '已开启' : '未开启'}
+                    />
+                  ) : undefined
+                }
+              />
+              <SideNavItem
                 label="白名单与采集"
                 icon={ListChecks}
                 isSelected={activeTab === 'allowlists'}
@@ -383,6 +403,9 @@ export default function App() {
                 )}
                 {activeTab === 'hub' && (
                   <HubPanel onDataChanged={() => void fetchOverview()} />
+                )}
+                {activeTab === 'geofw' && (
+                  <GeoFirewallPanel onDataChanged={() => void fetchOverview()} />
                 )}
                 {activeTab === 'allowlists' && (
                   <AllowlistConfigPanel onDataChanged={() => void fetchOverview()} />

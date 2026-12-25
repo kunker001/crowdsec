@@ -200,6 +200,7 @@ func (s *Server) handleOverview(c *gin.Context) {
 		"decisions_by_type": mapToSortedStats(typeAgg, 8),
 		"decisions_by_origin": mapToSortedStats(originAgg, 8),
 		"top_countries":    mapToSortedStats(countryCounts, 8),
+		"geo_firewall":     s.geoFW.Summary(ctx),
 	})
 }
 

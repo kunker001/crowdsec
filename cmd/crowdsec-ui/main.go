@@ -18,10 +18,11 @@ import (
 
 func main() {
 	var (
-		configPath string
-		listenAddr string
-		adminToken string
-		devDir     string
+		configPath  string
+		listenAddr  string
+		adminToken  string
+		devDir      string
+		geoStateDir string
 	)
 
 	rootCmd := &cobra.Command{
@@ -30,6 +31,9 @@ func main() {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if adminToken == "" {
 				adminToken = os.Getenv("CROWDSEC_UI_TOKEN")
+			}
+			if geoStateDir != "" {
+				_ = os.Setenv("CROWDSEC_UI_GEO_DIR", geoStateDir)
 			}
 
 			cfg, err := LoadUIConfig(configPath, devDir)
@@ -80,6 +84,7 @@ func main() {
 	flags.StringVarP(&listenAddr, "listen", "l", "127.0.0.1:8090", "HTTP address:port to listen on")
 	flags.StringVar(&adminToken, "token", "", "optional admin bearer token (or set CROWDSEC_UI_TOKEN)")
 	flags.StringVar(&devDir, "dev-dir", "", "initialize and run against a self-contained CrowdSec config/SQLite directory")
+	flags.StringVar(&geoStateDir, "geo-state-dir", "", "directory for built-in geo-firewall config and CIDR cache (or set CROWDSEC_UI_GEO_DIR)")
 
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)

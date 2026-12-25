@@ -4,6 +4,7 @@ import type {
   AllowlistGroup,
   BouncerItem,
   DecisionItem,
+  GeoFirewallStatus,
   HubItem,
   HubListResponse,
   MachineItem,
@@ -219,4 +220,44 @@ export const api = {
     ),
 
   getAcquisitions: () => request<AcquisitionsResponse>('/api/config/acquisitions'),
+
+  getGeoFirewallStatus: () => request<GeoFirewallStatus>('/api/geo-firewall/status'),
+
+  enableGeoFirewall: (payload: { wan_interface?: string; auto_add_client_ip?: boolean } = {}) =>
+    request<GeoFirewallStatus>('/api/geo-firewall/enable', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  disableGeoFirewall: () =>
+    request<GeoFirewallStatus>('/api/geo-firewall/disable', { method: 'POST' }),
+
+  updateGeoFirewallCIDRs: () =>
+    request<{ updated_cidrs: number; status: GeoFirewallStatus }>('/api/geo-firewall/update', {
+      method: 'POST',
+    }),
+
+  updateGeoFirewallConfig: (payload: {
+    wan_interface?: string
+    auto_update?: boolean
+    update_interval_hours?: number
+    primary_url?: string
+    fallback_url?: string
+  }) =>
+    request<GeoFirewallStatus>('/api/geo-firewall/config', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  addGeoFirewallAllowlist: (values: string[]) =>
+    request<{ added: number; status: GeoFirewallStatus }>('/api/geo-firewall/allowlist', {
+      method: 'POST',
+      body: JSON.stringify({ values }),
+    }),
+
+  removeGeoFirewallAllowlist: (values: string[]) =>
+    request<{ removed: number; status: GeoFirewallStatus }>('/api/geo-firewall/allowlist', {
+      method: 'DELETE',
+      body: JSON.stringify({ values }),
+    }),
 }

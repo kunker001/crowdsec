@@ -30,7 +30,7 @@ import type { OverviewResponse } from '../types'
 interface Props {
   data: OverviewResponse | null
   loading: boolean
-  onNavigate: (tab: 'security' | 'nodes' | 'hub' | 'allowlists') => void
+  onNavigate: (tab: 'security' | 'nodes' | 'hub' | 'geofw' | 'allowlists') => void
 }
 
 type StatRow = { name: string; count: number }
@@ -74,6 +74,7 @@ export function OverviewPanel({ data, loading, onNavigate }: Props) {
     decisions_by_type,
     decisions_by_origin,
     top_countries,
+    geo_firewall,
   } = data
 
   const maxBucket = Math.max(1, ...timeline_24h.map((b) => b.count))
@@ -233,6 +234,16 @@ export function OverviewPanel({ data, loading, onNavigate }: Props) {
                 variant={engine.capi_enrolled ? 'info' : 'neutral'}
                 label={engine.capi_enrolled ? 'CAPI 社区情报已接入' : 'CAPI 未接入'}
               />
+              {geo_firewall && (
+                <Badge
+                  variant={geo_firewall.active ? 'success' : 'neutral'}
+                  label={
+                    geo_firewall.active
+                      ? `境外防护已开启 · 拦截 ${(geo_firewall.input_dropped_packets + geo_firewall.forward_dropped_packets).toLocaleString()} 包`
+                      : '境外防护未开启'
+                  }
+                />
+              )}
             </HStack>
           </HStack>
 

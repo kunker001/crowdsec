@@ -26,6 +26,7 @@ var embeddedStatic embed.FS
 type Server struct {
 	cfg        *csconfig.Config
 	db         *database.Client
+	geoFW      *GeoFirewallManager
 	adminToken string
 	hubMu      sync.Mutex
 	router     *gin.Engine
@@ -48,10 +49,12 @@ func NewServer(ctx context.Context, cfg *csconfig.Config, adminToken string) (*S
 	srv := &Server{
 		cfg:        cfg,
 		db:         dbClient,
+		geoFW:      NewGeoFirewallManager(resolveGeoStateDir(cfg), nil),
 		adminToken: strings.TrimSpace(adminToken),
 		router:     router,
 	}
 
+	srv.geoFW.Start(ctx)
 	srv.registerRoutes()
 	return srv, nil
 }
@@ -61,6 +64,9 @@ func (s *Server) Router() *gin.Engine {
 }
 
 func (s *Server) Close() {
+	if s.geoFW != nil {
+		s.geoFW.Close()
+	}
 	if s.db != nil && s.db.Ent != nil {
 		_ = s.db.Ent.Close()
 	}
@@ -168,6 +174,14 @@ func (s *Server) registerRoutes() {
 		api.GET("/allowlists/check", s.handleCheckAllowlist)
 
 		api.GET("/config/acquisitions", s.handleGetAcquisitions)
+
+		api.GET("/geo-firewall/status", s.handleGetGeoFirewallStatus)
+		api.POST("/geo-firewall/enable", s.handleEnableGeoFirewall)
+		api.POST("/geo-firewall/disable", s.handleDisableGeoFirewall)
+		api.POST("/geo-firewall/update", s.handleUpdateGeoFirewallCIDRs)
+		api.PUT("/geo-firewall/config", s.handleUpdateGeoFirewallConfig)
+		api.POST("/geo-firewall/allowlist", s.handleAddGeoFirewallAllowlist)
+		api.DELETE("/geo-firewall/allowlist", s.handleRemoveGeoFirewallAllowlist)
 	}
 
 	staticSub, err := fs.Sub(embeddedStatic, "static")
